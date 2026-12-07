@@ -122,6 +122,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # 重打 tag 时先清掉旧 Release，保证附件与说明是最新的
+          gh release delete "$GITHUB_REF_NAME" --yes >/dev/null 2>&1 || true
           gh release create "$GITHUB_REF_NAME" dist/*.tgz \
             --title "DSH 插件市场 $GITHUB_REF_NAME" \
             --notes-file RELEASE_NOTES.md \
