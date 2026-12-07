@@ -132,7 +132,7 @@ dsh plugin --profile desktop add @swipa5fox/dsh-plugin-market
 每个 `v*` tag 都会由 Actions 打出 `.tgz` 并附在 Release 上，下载后：
 
 ```bash
-dsh plugin --profile desktop add file:/path/to/dsh-plugin-market-0.2.4.tgz
+dsh plugin --profile desktop add file:/path/to/swipa5fox-dsh-plugin-market-0.2.4.tgz
 ```
 
 **从源码**
