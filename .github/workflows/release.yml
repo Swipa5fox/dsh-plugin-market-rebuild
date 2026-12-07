@@ -1,0 +1,136 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    name: 打包
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      sha256: ${{ steps.pack.outputs.sha256 }}
+      tarball: ${{ steps.pack.outputs.tarball }}
+    steps:
+      - name: 检出
+        uses: actions/checkout@v4
+
+      - name: 准备 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: 语法与清单校验
+        run: |
+          node --check index.js
+          node --check market-core.mjs
+          node --check client/client.js
+          node -e "JSON.parse(require('node:fs').readFileSync('package.json','utf8'))"
+          node -e "const p=require('./package.json'); if(!p.version) { console.error('package.json 缺少 version'); process.exit(1) }"
+
+      - name: 记录版本
+        id: meta
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: 打包 tgz
+        id: pack
+        run: |
+          mkdir -p dist
+          npm pack --pack-destination dist
+          TARBALL=$(ls dist/*.tgz | head -n1)
+          SHA256=$(shasum -a 256 "$TARBALL" | awk '{print $1}')
+          echo "tarball=$TARBALL" >> "$GITHUB_OUTPUT"
+          echo "sha256=$SHA256" >> "$GITHUB_OUTPUT"
+          echo "$SHA256  $TARBALL"
+
+      - name: 保存构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: dsh-plugin-market-tgz
+          path: dist/*.tgz
+          if-no-files-found: error
+
+  release:
+    name: 发布
+    needs: package
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出
+        uses: actions/checkout@v4
+
+      - name: 取回构建产物
+        uses: actions/download-artifact@v4
+        with:
+          name: dsh-plugin-market-tgz
+          path: dist
+
+      - name: 校验 tag 与版本号
+        run: |
+          VERSION="${{ needs.package.outputs.version }}"
+          if [ "$GITHUB_REF_NAME" != "v$VERSION" ]; then
+            echo "tag $GITHUB_REF_NAME 与 package.json 版本 v$VERSION 不一致" >&2
+            exit 1
+          fi
+
+      - name: 生成 Release 说明
+        run: |
+          VERSION="${{ needs.package.outputs.version }}"
+          TARBALL="$(ls dist/*.tgz | head -n1)"
+          NAME="$(basename "$TARBALL")"
+          {
+            echo "## 安装"
+            echo
+            echo "从 Release 附件安装："
+            echo
+            echo '```bash'
+            echo "dsh plugin --profile desktop add file:/path/to/$NAME"
+            echo '```'
+            echo
+            echo "或者从 npm 安装："
+            echo
+            echo '```bash'
+            echo "dsh plugin --profile desktop add @swipa5fox/dsh-plugin-market@$VERSION"
+            echo '```'
+            echo
+            echo "## 校验"
+            echo
+            echo '```text'
+            echo "sha256  ${{ needs.package.outputs.sha256 }}"
+            echo "file    $NAME"
+            echo '```'
+            awk -v v="## $VERSION" '
+              $0 == v {found=1; next}
+              found && /^## / {exit}
+              found {print}
+            ' CHANGELOG.md
+          } > RELEASE_NOTES.md
+          cat RELEASE_NOTES.md
+
+      - name: 创建 GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/*.tgz \
+            --title "DSH 插件市场 $GITHUB_REF_NAME" \
+            --notes-file RELEASE_NOTES.md \
+            --latest
+
+      - name: 发布到 npm（配置 NPM_TOKEN 后生效）
+        if: ${{ secrets.NPM_TOKEN != '' }}
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          npm config set //registry.npmjs.org/:_authToken "$NODE_AUTH_TOKEN"
+          npm publish --access public

@@ -1,0 +1,36 @@
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: 语法与打包检查
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出
+        uses: actions/checkout@v4
+
+      - name: 准备 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: 语法校验
+        run: |
+          node --check index.js
+          node --check market-core.mjs
+          node --check client/client.js
+
+      - name: 清单校验
+        run: |
+          node -e "const p=require('./package.json'); for (const k of ['name','version','main','exports','dsh']) if(!p[k]) { console.error(k+' 缺失'); process.exit(1) }"
+
+      - name: 干跑打包
+        run: npm pack --dry-run
