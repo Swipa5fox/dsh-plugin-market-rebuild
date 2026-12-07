@@ -6,7 +6,7 @@
 
 <p>
   <a href="https://www.npmjs.com/package/@swipa5fox/dsh-plugin-market"><img alt="npm version" src="https://img.shields.io/npm/v/@swipa5fox/dsh-plugin-market?style=flat-square&label=npm&color=0b7ad0"></a>
-  <a href="https://github.com/Swipa5fox/dsh-plugin-market-rebulid/releases"><img alt="release" src="https://img.shields.io/github/v/release/Swipa5fox/dsh-plugin-market-rebulid?style=flat-square&label=release&color=8b5cf6"></a>
+  <a href="https://github.com/Swipa5fox/dsh-plugin-market-rebuild/releases"><img alt="release" src="https://img.shields.io/github/v/release/Swipa5fox/dsh-plugin-market-rebuild?style=flat-square&label=release&color=8b5cf6"></a>
   <a href="./LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-3aa675?style=flat-square"></a>
   <a href="https://github.com/99galaxy/dsh-plugin-market"><img alt="based on" src="https://img.shields.io/badge/%E4%BA%8C%E6%AC%A1%E5%BC%80%E5%8F%91-%4099galaxy%2Fdsh--plugin--market%401.2.2-8957e5?style=flat-square"></a>
   <a href="./package.json"><img alt="dsh" src="https://img.shields.io/badge/DSH-%3E%3D0.1.5--rc.1-6b7280?style=flat-square"></a>
@@ -138,8 +138,8 @@ dsh plugin --profile desktop add file:/path/to/dsh-plugin-market-0.2.4.tgz
 **从源码**
 
 ```bash
-git clone https://github.com/Swipa5fox/dsh-plugin-market-rebulid.git
-dsh plugin --profile desktop add file:$PWD/dsh-plugin-market-rebulid
+git clone https://github.com/Swipa5fox/dsh-plugin-market-rebuild.git
+dsh plugin --profile desktop add file:$PWD/dsh-plugin-market-rebuild
 ```
 
 装好后左侧栏出现「插件市场」。首次打开拉一次完整目录，之后每 15 分钟只做增量校验。

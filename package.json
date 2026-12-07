@@ -22,11 +22,11 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Swipa5fox/dsh-plugin-market-rebulid.git"
+    "url": "git+https://github.com/Swipa5fox/dsh-plugin-market-rebuild.git"
   },
-  "homepage": "https://github.com/Swipa5fox/dsh-plugin-market-rebulid#readme",
+  "homepage": "https://github.com/Swipa5fox/dsh-plugin-market-rebuild#readme",
   "bugs": {
-    "url": "https://github.com/Swipa5fox/dsh-plugin-market-rebulid/issues"
+    "url": "https://github.com/Swipa5fox/dsh-plugin-market-rebuild/issues"
   },
   "publishConfig": {
     "access": "public"
