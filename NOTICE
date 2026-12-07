@@ -1,0 +1,243 @@
+SECONDARY DEVELOPMENT NOTICE
+================================
+
+This package is a secondary development of the npm package
+"@99galaxy/dsh-plugin-market" version 1.2.2.
+
+  Upstream:  https://github.com/99galaxy/dsh-plugin-market
+  License:   MIT — Copyright (c) 2026 dsh-plugin-market contributors
+             (full text retained in ./LICENSE, unmodified)
+  Package:   @swipa5fox/dsh-plugin-market (this directory)
+  Installed: ~/.dsh/profiles/desktop/node_modules/@swipa5fox/dsh-plugin-market
+
+The upstream MIT license continues to apply to this modified work, and the
+original copyright notice above is retained. Nothing in the upstream LICENSE
+has been removed or changed.
+
+
+MODIFICATIONS (2026-11-11) — by Swipa5fox (https://github.com/Swipa5fox)
+----------------------------------------
+
+Scope: full rewrite of the web client, plus a rewritten catalog cache in the
+host runtime (catalog fetching/caching lived upstream and was changed here).
+
+  client/client.js          rewritten, 515 → 2017 lines
+                            (was upstream client/client.js; ids/routes renamed)
+  client/client.js.orig-1.2.2   pristine upstream copy, kept for diffing
+  changes.patch             full unified diff of the client rewrite
+  index.js                  host entry, adapted: catalog freshness decision reads
+                            the meta sidecar, exposes catalogCheckedAt /
+                            catalogRevalidateMs to the UI
+  market-core.mjs           catalog fetching/caching rewritten: cloud-first source
+                            order, ETag / If-None-Match revalidation, meta sidecar,
+                            per-source timeouts
+
+  sha256(client.js)         811822101a7a8ae5675e38864663c9621793c194c26123c1770358cf775756ea
+  sha256(client.js.orig)    27abb2dba16e5e2a4f06629b56a6dc6597160d81844e7e457d6aa2c04a6a37dc
+  sha256(index.js)          036745e307175963d248a0e72ad8c9ab894e77af96d97047fb528300e2c5bfa3
+  sha256(market-core.mjs)   1cc652d62873fb99bc363e1e30c7ac1465cef4848374c3fe964b9778d4e18514
+
+Trend ranking and suspect flags, version 0.2.4 (2026-11-24):
+- Icons: the circular arrows were rebuilt on a 24px grid with a right-angled
+  flag instead of a hand-placed elbow, 重载 profile switched to the power glyph
+  (two strokes instead of a second pair of arcs), and the text arrows (↑ ↓ ↗)
+  became real paths — solid triangles inside chips, an external-link mark on
+  outbound links. Icon sizes went from 13 to 14 in the header buttons.
+
+- The Host keeps a local growth history in history.json: one point per catalog
+  refresh, only written when downloads or stars actually moved, capped at 40
+  points per plugin and pruned after 120 days.
+- Trend is a rate, not a total: the window is whatever history supports, so the
+  ranking divides by days instead of comparing raw deltas across different spans.
+- A suspect flag is relative to the plugin's own size, not absolute: at least 25
+  new stars and 15% growth, or at least 300 new downloads and 25% growth, over a
+  window of at least two days. Both hot is "spike-both", stars alone is
+  "stars-only" — the shape brushing usually makes. Nothing is hidden; the detail
+  page states the numbers and how to read them.
+- Without a baseline the UI says so instead of silently ordering by downloads.
+
+Unknown-version notice placement, version 0.2.3 (2026-11-24):
+
+  - the 「N 个已安装插件无法判断版本」 notice moved from 可更新 to 已安装,
+    where those rows actually appear; under 可更新 it described a list that
+    deliberately excludes them and read as noise
+  - its wording drops 「另有」, since on 已安装 the plugins are in the list
+    being looked at rather than somewhere else
+
+Live search, version 0.2.2 (2026-11-20):
+
+  - the search box queries as you type (200 ms debounce) instead of waiting for
+    Enter or the button; clearing it drops back to the full list immediately
+  - a pending keystroke timer is cancelled whenever a value is applied by other
+    means — Enter, the button, search presets, 清除筛选 — so a stale timer can
+    never land after a newer query and undo it
+  - the timer is cleared on unmount alongside the catalog revalidation poll
+
+Self-reloading updates, version 0.2.1 (2026-11-18):
+
+  - a finished install, update, uninstall or one-click batch reloads the profile
+    by itself instead of leaving a 「重载 profile」 button to remember; the page
+    then reloads so the freshly composed client bundles are the ones on screen
+  - the reload reuses the same route the button used, so a restart-needing
+    module still reports that instead of pretending the change is live
+  - when the automatic reload fails the note says so and points at the button,
+    and the page stays put rather than refreshing into a half-updated shell
+
+Theme-accurate colors, version 0.2.0 (2026-11-18):
+
+  - primary actions use the theme's blue accent token
+    (--dsw-alias-brand-primary-new-color) instead of brand-primary, which
+    resolves to near-black in the light theme and made every install button
+    read as plain text
+  - surfaces that relied on bg-layer-1/2/3 now use bg-module-platform: in the
+    light theme all three layers are #fff, so chips, the tab track, inputs,
+    selects, notices, the command block and the log all vanished into the card
+  - card, panel, tab and empty-state borders moved from border-l1 (4% black)
+    to border-l2 (10%), with a 1px resting shadow on cards, because border-l1
+    is invisible on a white page
+  - the search field grows a soft accent focus ring, and an installed card
+    keeps only a softened success border that yields to the accent on hover
+
+Catalog sync notice, version 0.1.9 (2026-11-18):
+
+  - the revalidation notice now says what actually happens: the background check
+    runs, the page keeps showing the cached catalog, and it updates itself when
+    the check lands (the old wording promised "先显示本地缓存", implying a second
+    display the page never made on its own)
+  - a routine revalidation is drawn as an info callout; only a real fallback
+    (mirror, npm snapshot, CDN copy, stale local) keeps the warning tone
+  - after the host starts a background check the page re-reads itself: once after
+    5 s (a 304 lands in about a second) and then every 20 s, up to 12 tries, and
+    stops for good once the reader has paged past the first page — a refresh must
+    never throw away scrolled pages
+  - the follow-up poll is silent: it does not flip the toolbar into "获取中…" and
+    the timer is cleared when the page unmounts
+
+README language switching, version 0.1.8 (2026-11-18):
+
+  - the language switch works again for all three ways a README writes it:
+    a relative path (`[中文](README.zh.md)`), an absolute GitHub blob or raw
+    URL, and a raw HTML anchor (`<a href="...README.md">English</a>`), which
+    used to be stripped together with every other tag and left a dead
+    "English · 简体中文" line
+  - raw HTML anchors and images survive as markdown instead of being dropped,
+    so a badge wrapped in an anchor still renders as a badge
+  - a translation is only treated as a switch when it sits in the same
+    directory as the README it appears in; ordinary documents that happen to
+    be called README.md under docs/ stay plain links
+  - a catalog entry for a package inside a monorepo (a /tree/<branch>/<dir>
+    URL) resolves its README and its translations inside that package
+    directory instead of the repository root
+  - switching to a file the repository does not have keeps the current
+    README on screen and explains why, instead of replacing it with an
+    empty notice
+  - the reader overlay keeps its own copy of the text, so a language switch
+    inside the overlay swaps the content without closing it
+  - a code fence whose closing marker is indented (as npm READMEs often
+    write it) no longer swallows the rest of the document as raw source
+
+UI redesign, version 0.1.7 (2026-11-17):
+
+  - the three stacked band controls (title, tabs, filters) became one page
+    header: title and subtitle on the left, cloud refresh / reload profile /
+    language / settings on the right
+  - a sticky two-row toolbar under it: tabs (with counts) plus search on the
+    first row, category / sort / state / clear on the second, so the filters
+    stay reachable while the grid scrolls
+  - the flat card list became a responsive grid (auto-fill, 340px minimum) of
+    bordered cards with a hover lift, a 2-line description clamp and the
+    metrics and actions sharing one footer row
+  - inline SVG icons replace the text glyphs (search, refresh, reload, globe,
+    settings, star, download, layer, link, copy, back, arrow, check, alert)
+  - the detail page got a hero block (kicker, 28px title, pill-shaped spec
+    chips with icons, lede) over a two-column body: README on the left, an
+    accented install panel plus links and same-category plugins in a sticky
+    aside on the right; below 940px it collapses to one column
+  - notices became four-state callouts (info / warn / error / ok), job
+    results and the bulk-update banner became cards with their own icons and,
+    for the batch, a progress bar
+  - an empty state (dashed frame, icon, clear-filters button) replaces the
+    bare "no results" line; loading and load-more are styled to match
+  - HTML entities in READMEs (&nbsp; and friends, named or numeric) are decoded
+    before rendering, and install commands wrap instead of clipping in the
+    330px aside
+
+Initial secondary release, version 0.1.0 (2026-11-11) — what the rewrite adds,
+relative to upstream's single-page list:
+
+  - clickable marketplace cards and a dedicated plugin detail view
+  - detail layout modelled on the upstream catalog site
+    (breadcrumb / plate header / install panel / README / links / related)
+  - live README loading (npm registry readme first, GitHub raw as fallback)
+  - a self-contained, sanitizing Markdown renderer (no third-party deps)
+  - install command derivation from the plugin's npm name or GitHub repo
+  - theme-aware styling on --dsw-alias-* tokens, single style injection
+
+Uninstall progress label, version 0.1.6 (2026-11-17):
+
+  - `busy` said which plugin was working but not what was being done, so every
+    control fell back to its install label; a removal therefore read "安装中…"
+  - a `busyKind` state (install / update / remove) now rides beside the name:
+    the card's confirm button and the detail page's uninstall button say
+    "卸载中…", in the error colour, for as long as the request is in flight
+  - the confirmation is no longer dropped when the request starts, and its
+    取消 button is disabled while it runs — previously the card's confirm
+    button vanished mid-removal, which is what exposed the install label
+  - install and update labels are unchanged ("安装中…" / "更新中…")
+
+Uninstall, version 0.1.5 (2026-11-17):
+
+  - installed plugins can be removed from the card list (secondary button under
+    install/update) or from the detail page's install panel
+  - removal is two steps on the control itself (卸载 → 确认 / 取消) rather than a
+    modal, so it is visible where the user is looking
+  - the client sends the dependency name the profile actually lists
+    (installedAs), never the catalog's install command
+  - the host refuses any name outside the profile manifest, so a stray request
+    cannot make pnpm run an install-shaped spec (lifecycle scripts included);
+    the reply says 包名不合法，已拒绝执行
+  - the helper runs `pnpm remove <name> -w --dir <profile>`, then drops the same
+    name from dsh.profile.bundles (otherwise the next boot still tries to load it)
+  - the removed row's detail page flips back to 安装 as soon as the host stops
+    listing it as installed; the job card explains the profile reload
+
+README language switch, version 0.1.4 (2026-11-16):
+
+  - links to a sibling README file (GitHub's `English | 中文` switch) are followed
+    in place: the panel fetches that file from the repository and swaps the text,
+    showing the current file name in the header
+  - the reader overlay exposes a "repo" link, opening the GitHub repository in the
+    browser; the README panel does not, because the links panel directly below it
+    already carries GitHub
+
+One-click update, version 0.1.3 (2026-11-14):
+
+  - the updatable tab carries a primary "update all" button: it walks the host's
+    updatable set page by page and installs each plugin through the same endpoint a
+    single card uses, sequentially (one pnpm writer at a time)
+  - live progress (n/total, current plugin, progress bar) and a failure list
+    in the job card; per-card buttons stay disabled while the batch runs
+
+Markdown reading view, version 0.1.2 (2026-11-13):
+
+  - badge syntax `[![alt](img)](href)` now nests the image inside the link instead of
+    leaking the image markup as text (the reason some READMEs looked like raw markdown)
+  - relative image and file links in a README resolve against the repository it came from
+  - task lists (`- [x]`) and `~~strikethrough~~` render
+  - a README "reader" overlay: rendered / source modes, copy, Esc to close
+
+Catalog cache, version 0.1.1 (2026-11-13):
+
+  - the catalog is treated as a cloud document; the local file is only an HTTP cache
+  - source order: origin site (freshest, answers If-None-Match) → npm snapshot pinned
+    to its published version on the jsDelivr edge → jsDelivr @latest → gh-proxy mirror
+  - revalidation every 15 minutes costs a 304 (no body); a real change downloads once
+  - catalog.meta.json records the source URL, ETag and check time, so the host can
+    decide freshness (and tell the UI when it was last verified) without parsing the
+    big payload again
+  - an npm metadata check short-circuits the big fetch when the published snapshot has
+    not moved
+  - per-source timeouts: 5 min for the throttled origin body, 25 s for probes
+
+Files created by the secondary development are
+Copyright (c) 2026 Swipa5fox (https://github.com/Swipa5fox), and are released under the MIT license as well.

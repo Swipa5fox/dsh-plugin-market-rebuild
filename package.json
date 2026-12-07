@@ -1,0 +1,65 @@
+{
+  "name": "@swipa5fox/dsh-plugin-market",
+  "version": "0.2.4",
+  "type": "module",
+  "description": "DSH 插件市场（Swipa5fox 二次开发版）：卡片式浏览、插件详情页、README 实时渲染与一键安装。",
+  "license": "MIT",
+  "author": {
+    "name": "Swipa5fox",
+    "url": "https://github.com/Swipa5fox"
+  },
+  "contributors": [
+    {
+      "name": "dsh-plugin-market contributors",
+      "url": "https://github.com/99galaxy/dsh-plugin-market"
+    }
+  ],
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "plugin-market",
+    "dsh-plugin"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Swipa5fox/dsh-plugin-market-rebulid.git"
+  },
+  "homepage": "https://github.com/Swipa5fox/dsh-plugin-market-rebulid#readme",
+  "bugs": {
+    "url": "https://github.com/Swipa5fox/dsh-plugin-market-rebulid/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client/client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "market-core.mjs",
+    "client",
+    "cordis.patch.yml",
+    "README.md",
+    "CHANGELOG.md",
+    "NOTICE",
+    "LICENSE",
+    "docs/preview"
+  ],
+  "engines": {
+    "dsh": ">=0.1.5-rc.1 <0.3.0",
+    "node": ">=22.19"
+  },
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web"
+    }
+  }
+}
