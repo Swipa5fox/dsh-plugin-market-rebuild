@@ -129,13 +129,14 @@ jobs:
             --notes-file RELEASE_NOTES.md \
             --latest
 
-      - name: 发布到 npm（配置 NPM_TOKEN 后生效）
+      - name: 发布到 npm
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
+          # 缺 token 时必须失败，不能静默跳过：否则 Release 是绿的，npm 上却没有包。
           if [ -z "$NODE_AUTH_TOKEN" ]; then
-            echo "未配置 NPM_TOKEN，跳过 npm 发布"
-            exit 0
+            echo "::error::未配置 NPM_TOKEN，无法发布到 npm。请在仓库 Settings → Secrets and variables → Actions 中添加 NPM_TOKEN（Automation token，或 Granular token 且对 @swipa5fox scope 有 Read and write 权限）。"
+            exit 1
           fi
           npm config set //registry.npmjs.org/:_authToken "$NODE_AUTH_TOKEN"
           npm publish --access public

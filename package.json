@@ -41,7 +41,7 @@
   "files": [
     "index.js",
     "market-core.mjs",
-    "client",
+    "client/client.js",
     "cordis.patch.yml",
     "README.md",
     "CHANGELOG.md",
