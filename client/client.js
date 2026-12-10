@@ -23,6 +23,7 @@ window.__ModuleLoader__.load({
     const API_INSTALL = '/swipa5fox-market/install'
     const API_UNINSTALL = '/swipa5fox-market/uninstall'
     const API_RELOAD = '/swipa5fox-market/reload'
+    const API_BUSY = '/swipa5fox-market/busy'
     const PAGE = 100
 // Bumped with package.json so a screenshot shows which client bundle the page runs.
 const BUILD_TAG = 'v0.2.4'
@@ -1271,6 +1272,9 @@ const BUILD_TAG = 'v0.2.4'
       const [job, setJob] = React.useState(null)
       const [reloading, setReloading] = React.useState(false)
       const [reloadNote, setReloadNote] = React.useState('')
+      // '' | 'install' | 'remove' | 'reload' — what the HOST reports it is busy with.
+      // `busy` only covers operations this page started; this covers the rest.
+      const [hostBusy, setHostBusy] = React.useState('')
       const [openItem, setOpenItem] = React.useState(null)
       const [viewer, setViewer] = React.useState(null)
 
@@ -1426,6 +1430,34 @@ const BUILD_TAG = 'v0.2.4'
           const st = recheck.current
           if (st.timer !== null) { clearTimeout(st.timer); st.timer = null }
           if (searchTimer.current !== null) { clearTimeout(searchTimer.current); searchTimer.current = null }
+        }
+      }, [])
+
+      // The Host serializes installs, removals and profile reloads. A second window —
+      // or this page after a refresh in the middle of an install — has no local `busy`
+      // to go by, so ask the Host and keep 「重载 profile」 greyed while it works; clicking
+      // it then would only land on the Host's 409.
+      React.useEffect(function () {
+        let alive = true
+        let timer = null
+        function read () {
+          timer = null
+          fetch(API_BUSY, { headers: { accept: 'application/json' }, cache: 'no-store' })
+            .then(function (res) { return res.ok ? res.json() : null })
+            .then(function (body) {
+              if (!alive) return
+              const next = body && body.ok === true
+                ? (body.reloading === true ? 'reload' : body.installing === true ? 'install' : body.removing === true ? 'remove' : '')
+                : ''
+              setHostBusy(function (prev) { return prev === next ? prev : next })
+            })
+            .catch(function () { /* a failed probe leaves the last known state alone */ })
+            .then(function () { if (alive) timer = setTimeout(read, 3000) })
+        }
+        read()
+        return function () {
+          alive = false
+          if (timer !== null) { clearTimeout(timer); timer = null }
         }
       }, [])
 
@@ -1632,7 +1664,9 @@ const BUILD_TAG = 'v0.2.4'
       }
 
       function reloadProfile () {
-        if (reloading) return
+        // The button is disabled in these states, but a queued click can still land here
+        // between renders; the Host answers 409 for both, so do not ask.
+        if (reloading || hostBusy !== '') return
         setReloading(true)
         setError('')
         setDetail('')
@@ -1735,10 +1769,25 @@ const BUILD_TAG = 'v0.2.4'
             key: 'reload',
             type: 'button',
             className: 'dsxpm-btn',
-            disabled: reloading || busy !== '',
-            title: '重新组合当前 profile，让刚安装或卸载的插件生效',
+            disabled: reloading || busy !== '' || hostBusy !== '',
+            title: hostBusy === 'install'
+              ? '正在安装插件，完成后再重载 profile'
+              : hostBusy === 'remove'
+                ? '正在卸载插件，完成后再重载 profile'
+                : hostBusy === 'reload'
+                  ? '已有一次 profile 重载在进行中'
+                  : '重新组合当前 profile，让刚安装或卸载的插件生效',
             onClick: reloadProfile,
-          }, [ico('reload', 'i', 14), reloading ? '重载中…' : '重载 profile']),
+          }, [
+            ico('reload', 'i', 14),
+            reloading || hostBusy === 'reload'
+              ? '重载中…'
+              : hostBusy === 'install'
+                ? '安装中…'
+                : hostBusy === 'remove'
+                  ? '卸载中…'
+                  : '重载 profile',
+          ]),
           el('button', {
             key: 'z',
             type: 'button',

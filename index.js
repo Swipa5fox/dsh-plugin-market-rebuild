@@ -25,6 +25,7 @@ const MARKER = '__MARKET_JSON__'
 const ROUTE_LIST = '/swipa5fox-market/list'
 const ROUTE_INSTALL = '/swipa5fox-market/install'
 const ROUTE_RELOAD = '/swipa5fox-market/reload'
+const ROUTE_BUSY = '/swipa5fox-market/busy'
 const ROUTE_UNINSTALL = '/swipa5fox-market/uninstall'
 // This plugin's own package name. Removing it is legal but final for this UI, so the
 // route flags it instead of pretending nothing special happened.
@@ -1171,6 +1172,32 @@ export function apply (ctx) {
           } catch (e) {
             sendJson(response, 500, { ok: false, message: textOf(e && e.message) })
           }
+        },
+      }))
+
+      // Whether the Host is in the middle of a profile-mutating operation. The client
+      // greys out 「重载 profile」 from this instead of only from its own local `busy`,
+      // so a second window — or a page refreshed mid-install — cannot click into a 409.
+      disposes.push(host.webServer.register({
+        kind: 'exact',
+        path: ROUTE_BUSY,
+        handler: async (request, response) => {
+          const foreign = foreignCaller(request)
+          if (foreign !== '') {
+            sendJson(response, 403, { ok: false, message: '已拒绝跨站请求：' + foreign })
+            return
+          }
+          if (request.method !== 'GET' && request.method !== 'HEAD') {
+            response.writeHead(405, { allow: 'GET' })
+            response.end()
+            return
+          }
+          sendJson(response, 200, {
+            ok: true,
+            installing: installInProgress,
+            removing: removeInProgress,
+            reloading: reloadInProgress,
+          })
         },
       }))
 
