@@ -38,6 +38,27 @@ function ensureDir() {
   }
 }
 
+/**
+ * Sweep capture files the previous runs could not remove.
+ *
+ * On Windows a file stays locked while the process that held its handle is still
+ * alive, so a helper that was killed mid-run — DSH restarting, the job timeout —
+ * leaves its `.out`/`.err` behind. Retrying the unlink at the start of the next run
+ * is the only moment that is both safe and cheap.
+ */
+function pruneRuns(runDir) {
+  try {
+    const cutoff = Date.now() - 6 * 60 * 60 * 1000
+    for (const entry of readdirSync(runDir)) {
+      if (!/\.(out|err)$/.test(entry)) continue
+      const file = join(runDir, entry)
+      try {
+        if (statSync(file).mtimeMs < cutoff) rmSync(file, { force: true })
+      } catch (e) { /* still locked; the next run tries again */ }
+    }
+  } catch (e) { /* the run directory may not exist yet */ }
+}
+
 function slim(p) {
   const d = p.description || {}
   return {
@@ -465,6 +486,7 @@ function doInstall() {
     const errPath = join(runDir, tag + '.err')
     try {
       mkdirSync(runDir, { recursive: true })
+      pruneRuns(runDir)
       ofd = openSync(outPath, 'w')
       efd = openSync(errPath, 'w')
     } catch (e) {
@@ -481,7 +503,14 @@ function doInstall() {
       r = spawnSync(
         manager.command,
         prefix.concat(commandArgs),
-        { cwd: profileDir, stdio: ['ignore', ofd, efd], env: Object.assign({}, env, manager.env) },
+        {
+          cwd: profileDir,
+          stdio: ['ignore', ofd, efd],
+          env: Object.assign({}, env, manager.env),
+          // Windows only: without this a console window flashes for every child the
+          // package manager spawns (git, node-gyp) under a GUI parent.
+          windowsHide: true,
+        },
       )
     } finally {
       closeSync(ofd)
@@ -600,6 +629,7 @@ function doRemove() {
   let efd = 0
   try {
     mkdirSync(runDir, { recursive: true })
+    pruneRuns(runDir)
     ofd = openSync(outPath, 'w')
     efd = openSync(errPath, 'w')
   } catch (e) {
@@ -618,6 +648,7 @@ function doRemove() {
       cwd: profileDir,
       stdio: ['ignore', ofd, efd],
       env: Object.assign({}, env, manager.env),
+      windowsHide: true,
     })
   } finally {
     closeSync(ofd)
@@ -628,11 +659,17 @@ function doRemove() {
   try { rmSync(outPath, { force: true }) } catch (e) {  }
   try { rmSync(errPath, { force: true }) } catch (e) {  }
   if (r.error) {
-    console.error('market: spawn failed: ' + r.error.message)
+    // Report through the marker, not just stderr: the host reads the last marker line
+    // and otherwise can only say "the helper printed no result" with no reason.
+    out({ ok: false, message: '无法启动包管理器：' + r.error.message })
     process.exit(1)
   }
   if (r.status !== 0) {
-    if (output !== '') console.error(output)
+    out({
+      ok: false,
+      message: '卸载失败：pnpm 退出码 ' + String(r.status),
+      log: output.slice(-4000),
+    })
     process.exit(r.status === null ? 1 : r.status)
   }
 

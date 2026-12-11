@@ -288,10 +288,18 @@ const BUILD_TAG = 'v0.2.4'
     // command is rebuilt against the plugin's npm name / GitHub repo instead.
     function installCommand (item) {
       const npm = textOf(item.npm).trim()
-      if (npm !== '') return 'dsh plugin add ' + npm + (item.version ? '@' + textOf(item.version) : '')
+      if (npm !== '') return 'dsh plugin add ' + shellArg(npm + (item.version ? '@' + textOf(item.version) : ''))
       const repo = repoOf(item.url)
-      if (repo !== null) return 'dsh plugin add github:' + repo.owner + '/' + repo.repo
+      if (repo !== null) return 'dsh plugin add ' + shellArg('github:' + repo.owner + '/' + repo.repo)
       return textOf(item.install)
+    }
+
+    // A Windows path routinely contains a space ("C:\Program Files\…"), and a
+    // `file:` spec carries that path verbatim; copied into cmd or PowerShell an
+    // unquoted one splits at the first space, so quote anything with whitespace.
+    function shellArg (value) {
+      const s = textOf(value)
+      return /\s/.test(s) ? '"' + s.split('"').join('') + '"' : s
     }
 
     function copyText (text) {

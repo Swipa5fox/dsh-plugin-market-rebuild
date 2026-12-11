@@ -78,6 +78,12 @@ const profileName = () => runtime.profile
 
 function helperEnvironment () {
   const env = Object.assign({}, process.env, { DSH_PROFILE: profileName() })
+  // The helper is launched with process.execPath. Inside the Desktop host that path is
+  // the Electron binary, and it only behaves as Node while ELECTRON_RUN_AS_NODE is set:
+  // without it Windows opens a second application window instead of running the script.
+  // The host normally inherits the flag, but a host embedded in the GUI main process
+  // does not, so state it explicitly.
+  if (process.versions.electron !== undefined) env.ELECTRON_RUN_AS_NODE = '1'
   const manager = runtime.packageManager
   if (manager) {
     env.DSH_PACKAGE_MANAGER_COMMAND = manager.command
@@ -196,6 +202,9 @@ function runHelper (args, timeoutMs) {
         cwd: env.cwd,
         stdio: ['ignore', ofd, efd],
         env: helperEnvironment(),
+        // Windows only: a GUI parent gives a child console program a window unless
+        // this is set, and the helper's own children (git, node-gyp) would flash one.
+        windowsHide: true,
       })
     } catch (e) {
       closeSync(ofd)
@@ -562,7 +571,12 @@ function isJsonRequest (request) {
 function safeSpec (install) {
   const m = /^dsh\s+plugin(?:\s+--profile\s+[A-Za-z0-9._-]+)?\s+add\s+([^\s].{0,299})$/.exec(textOf(install).trim())
   if (m === null) return null
-  const spec = m[1].trim()
+  // One layer of shell quoting is stripped before validation. A Windows path has
+  // spaces, so the command a user copies out of a README or a terminal usually
+  // arrives as `add "file:D:/My App/plugin"`; keeping the quotes would hand pnpm a
+  // package literally named `plugin"` instead of a path, which is how a profile ends
+  // up with a broken dependency key.
+  const spec = unquote(m[1].trim())
   if (spec === '' || spec.length > 300 || spec.indexOf('..') >= 0) return null
   // The spec is handed to pnpm as ONE argv element, never through a shell — so the
   // injection to refuse here is not shell metacharacters but a leading dash, which
@@ -570,6 +584,15 @@ function safeSpec (install) {
   // remote data; nothing in it has any business starting with '-'.
   if (spec.slice(0, 1) === '-') return null
   return spec
+}
+
+/** Strip one matched pair of surrounding quotes; anything else is returned as-is. */
+function unquote (value) {
+  const s = textOf(value)
+  for (const quote of ['"', "'"]) {
+    if (s.length >= 2 && s.slice(0, 1) === quote && s.slice(-1) === quote) return s.slice(1, -1).trim()
+  }
+  return s
 }
 
 // A dependency name, not a spec: no version, no range, no path, no leading dash.
@@ -1164,7 +1187,7 @@ export function apply (ctx) {
                 name,
                 seconds: took,
                 message: textOf(result.message) || '卸载失败',
-                log: textOf(result.log).slice(-4000),
+                log: (textOf(result.log) + '\n' + textOf(result.stderr) + textOf(result.stdout)).trim().slice(-4000),
               })
             } finally {
               removeInProgress = false
