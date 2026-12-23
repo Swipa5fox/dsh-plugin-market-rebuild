@@ -1,7 +1,7 @@
 /**
  * @swipa5fox/dsh-plugin-market host entry.
  *
- * Mounts three HTTP routes under `/swipa5fox-market/` once the profile composes
+ * Mounts five HTTP routes under `/swipa5fox-market/` once the profile composes
  * the `webServer` service, and delegates the actual market work to the standalone
  * helper `market-core.mjs` (catalog fetch + cache, profile inventory, pnpm install).
  *
@@ -1280,47 +1280,6 @@ export function apply (ctx) {
           } catch (e) {
             sendJson(response, 500, { ok: false, message: '重载 profile 失败：' + textOf(e && e.message) })
           }
-        },
-      }))
-
-      // TEMP DEBUG: report what the client-modules registry currently holds for
-      // this package, so we can tell whether the browser is being served the
-      // freshly written client.js or a bundle captured at entry start.
-      disposes.push(host.webServer.register({
-        kind: 'exact',
-        path: '/swipa5fox-market/debug-bundle',
-        handler: async (request, response) => {
-          const out = { ok: true }
-          try {
-            const cm = typeof host.get === 'function' ? host.get('clientModules') : null
-            out.hasService = cm !== null && cm !== undefined
-            if (cm && cm.table && typeof cm.table.get === 'function') {
-              out.ids = Array.from(cm.table.keys())
-              const rec = cm.table.get('@swipa5fox/dsh-plugin-market')
-              if (rec) {
-                const buf = rec.bundle
-                const text = buf && typeof buf.toString === 'function' ? buf.toString('utf8') : ''
-                out.record = {
-                  rev: rec.entry ? String(rec.entry.rev) : '',
-                  bytes: text.length,
-                  hasPage: text.indexOf('dsxpm-page') >= 0,
-                  hasRecheck: text.indexOf('followCheck') >= 0,
-                  hasAutoUpdate: text.indexOf('校验完成后页面会自动更新') >= 0,
-                  hasOldHeader: text.indexOf('dsxpm-h1') >= 0
-                }
-              }
-            }
-            const stat = statSync(join(HERE, 'client', 'client.js'))
-            out.disk = { size: stat.size, mtimeMs: Math.round(stat.mtimeMs) }
-            // How many browser pages hold the /plugins/events stream right now:
-            // zero means the window is running a module graph it can no longer update.
-            const watcher = typeof host.get === 'function' ? host.get('hmr') : null
-            out.hmrSubscribers = watcher && watcher.connections ? watcher.connections.size : -1
-          } catch (e) {
-            out.ok = false
-            out.message = textOf(e && e.message)
-          }
-          sendJson(response, 200, out)
         },
       }))
 

@@ -117,14 +117,20 @@ DSH 插件市场是装在 DeepSeek Harness 里的客户端插件：在左侧栏�
 
 | 项目 | 要求 |
 | --- | --- |
-| DSH | `>=0.1.5-rc.1 <0.3.0` |
+| DSH | `>=0.1.5-rc.1 <0.4.0-0`（0.3.0 系列含预发布均可，硬停在 0.4.0 之前） |
 | Node.js | `>=22.19` |
 | 网络 | 首次打开需拉一次完整目录（约 9 MB）；源站限速时自动回退 npm 快照 / jsDelivr / gh-proxy |
 
-**从 npm（推荐）**
+**从源码（当前推荐）**
+
+npm 上目前还没有发布这个包（仓库未配置 `NPM_TOKEN`，发布步骤会直接失败并报错）。先克隆再用本地目录安装：
 
 ```bash
-dsh plugin --profile desktop add @swipa5fox/dsh-plugin-market
+git clone https://github.com/Swipa5fox/dsh-plugin-market-rebuild.git
+# Linux / macOS
+dsh plugin --profile desktop add file:$PWD/dsh-plugin-market-rebuild
+# Windows（PowerShell / cmd）
+dsh plugin --profile desktop add file:D:/GitHub/dsh-plugin-market-rebuild
 ```
 
 **从 GitHub Release 附件**
@@ -132,15 +138,15 @@ dsh plugin --profile desktop add @swipa5fox/dsh-plugin-market
 每个 `v*` tag 都会由 Actions 打出 `.tgz` 并附在 Release 上，下载后：
 
 ```bash
-dsh plugin --profile desktop add file:/path/to/swipa5fox-dsh-plugin-market-0.2.4.tgz
+dsh plugin --profile desktop add file:/path/to/swipa5fox-dsh-plugin-market-<版本>.tgz
 ```
 
-**从源码**
+> 目前 Release 附件还停在 `v0.2.4`；`0.2.5` 的修复（Windows 适配、重载按钮置灰、`/busy` 路由等）需要从源码安装，或等打新 tag。
 
-```bash
-git clone https://github.com/Swipa5fox/dsh-plugin-market-rebuild.git
-dsh plugin --profile desktop add file:$PWD/dsh-plugin-market-rebuild
-```
+**Windows 提示**
+
+- 含空格的路径在命令行里要加引号：`dsh plugin --profile desktop add "file:D:/Program Files/xxx"`（插件市场界面复制安装命令时也会自动加）。
+- 安装、卸载、重载走 profile 里的 pnpm，子进程不弹控制台窗口。
 
 装好后左侧栏出现「插件市场」。首次打开拉一次完整目录，之后每 15 分钟只做增量校验。
 
@@ -190,7 +196,7 @@ dsh plugin --profile desktop add file:$PWD/dsh-plugin-market-rebuild
 | 上游项目 | [99galaxy/dsh-plugin-market](https://github.com/99galaxy/dsh-plugin-market) |
 | 上游版本 | `@99galaxy/dsh-plugin-market@1.2.2` |
 | 上游许可 | MIT — Copyright (c) 2026 dsh-plugin-market contributors |
-| 本仓库 | `@swipa5fox/dsh-plugin-market`，当前版本 `0.2.4` |
+| 本仓库 | `@swipa5fox/dsh-plugin-market`，当前版本 `0.2.5` |
 | 二次开发范围 | `client/client.js` 整页重写（515 → 2000+ 行）；目录抓取 / 缓存重写（云端优先 + ETag）；新增卸载与趋势排序；插件 id 与路由前缀改为 `swipa5fox-market` |
 
 逐个文件的改动范围、sha256 与时间线记在 [NOTICE](./NOTICE)；客户端重写的完整 diff 在 [changes.patch](./changes.patch)，上游原始副本保留为 `client/client.js.orig-1.2.2` 以便比对。
@@ -223,7 +229,7 @@ dsh plugin --profile desktop add file:$PWD/dsh-plugin-market-rebuild
 
 ## 路由
 
-挂载在 `webServer` 上的四条路由：
+挂载在 `webServer` 上的五条路由（0.3.0 起与其它本地 HTTP 路由一样需要宿主 token 鉴权）：
 
 | 路由 | 作用 |
 | --- | --- |
@@ -231,6 +237,7 @@ dsh plugin --profile desktop add file:$PWD/dsh-plugin-market-rebuild
 | `POST /swipa5fox-market/install` | 安装或更新插件（走 profile 的 pnpm） |
 | `POST /swipa5fox-market/uninstall` | 卸载已安装的插件（只收 manifest 里已有的包名） |
 | `POST /swipa5fox-market/reload` | 重载 profile |
+| `GET /swipa5fox-market/busy` | 主机是否正在安装 / 卸载 / 重载，客户端据此置灰「重载 profile」 |
 
 ---
 

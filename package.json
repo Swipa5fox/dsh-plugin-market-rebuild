@@ -1,6 +1,6 @@
 {
   "name": "@swipa5fox/dsh-plugin-market",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "type": "module",
   "description": "DSH 插件市场（Swipa5fox 二次开发版）：卡片式浏览、插件详情页、README 实时渲染与一键安装。",
   "license": "MIT",
@@ -50,7 +50,7 @@
     "docs/preview"
   ],
   "engines": {
-    "dsh": ">=0.1.5-rc.1 <0.4.0",
+    "dsh": ">=0.1.5-rc.1 <0.4.0-0",
     "node": ">=22.19"
   },
   "dsh": {

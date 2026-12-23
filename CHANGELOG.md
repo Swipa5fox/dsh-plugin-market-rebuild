@@ -6,6 +6,15 @@
 
 </div>
 
+## 0.2.5
+
+- 适配 Windows：`safeSpec` 剥掉命令外层引号（带空格的 `file:` 路径不再装出名为 `x"` 的坏依赖）；助手环境强制 `ELECTRON_RUN_AS_NODE=1`；子进程一律 `windowsHide`；清理被杀助手留下的 `.runs` 锁文件；卸载失败把 pnpm 输出回给界面。
+- 新增 `GET /swipa5fox-market/busy`：Host 暴露安装 / 卸载 / 重载进行中状态，客户端据此把「重载 profile」按钮置灰并显示「安装中…」等文案。
+- `engines.dsh` 放宽为 `>=0.1.5-rc.1 <0.4.0-0`：兼容 0.3.0 系列（含预发布），硬停在 0.4.0 之前。
+- 删除调试用的 `/swipa5fox-market/debug-bundle` 路由。
+- 发布工作流：缺 `NPM_TOKEN` 时由静默跳过改为显式失败；npm 包不再包含 `client/client.js.orig-1.2.2`。
+- 安装命令在 spec 含空格时加引号（Windows 路径）。
+
 ## 0.2.4
 
 - 新增「按趋势（近期增速）」排序：本机记录每个插件的下载量与星数变化，按天算增速而不是总量。
